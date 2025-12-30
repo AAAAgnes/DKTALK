@@ -93,5 +93,7 @@ io.on('connection', (socket) => {
   });
 });
 
-const PORT = process.env.PORT || 3000;
-http.listen(PORT, () => console.log(`Server running on ${PORT}`));
+const PORT = process.env.PORT || 3000; // Render가 주는 포트번호를 쓰거나 없으면 3000번 사용
+http.listen(PORT, () => {
+  console.log(`서버가 ${PORT}번 포트에서 돌아가는 중!`);
+});
