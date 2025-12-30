@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>DK CHAT</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <style>
+    /* 버디버디 감성 테마 */
+    body { 
+      font-family: "돋움", dotum, sans-serif; 
+      background: #7DA7D9; 
+      margin: 0; padding: 10px; overflow-x: hidden; 
+    }
+
+    #user-stats, #chat-screen { display: none; }
+
+    #login-screen { 
+      display: flex; flex-direction: column; align-items: center; 
+      justify-content: center; height: 100vh; text-align: center;
+    }
+    
+    .buddy-logo {
+      width: 180px; height: auto; margin-bottom: 30px;
+      filter: drop-shadow(3px 3px 0px rgba(0,0,0,0.1));
+      display: block !important;
+    }
+
+    #login-screen input { 
+      padding: 10px; width: 80%; max-width: 250px; 
+      margin-bottom: 8px; border: 2px solid #3A5897; border-radius: 4px; font-size: 14px;
+    }
+
+    #chat-screen { 
+      width: 100%; max-width: 450px; margin: 0 auto; 
+      background: #FFFFFF; border: 2px solid #3A5897;
+      border-radius: 8px 8px 0 0; box-shadow: 5px 5px 0px rgba(0,0,0,0.2);
+      padding-top: 40px;
+      position: relative; /* 버튼 위치의 기준점이 됨 */
+      overflow: hidden;
+    }
+
+    #buddy-title-bar {
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 35px; background: linear-gradient(to bottom, #5B8BDD, #3A5897);
+      display: flex; align-items: center; padding: 0 10px;
+      border-radius: 5px 5px 0 0; color: white; font-weight: bold; font-size: 13px;
+    }
+    .mini-logo { height: 22px; width: auto; margin-right: 10px; vertical-align: middle; }
+
+    #notice-bar {
+      background: #FFF9C4; border-bottom: 1px solid #E6D977;
+      padding: 8px; font-size: 12px; color: #444;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    #messages { 
+      list-style-type: none; padding: 10px; margin: 0; 
+      height: 400px; overflow-y: auto; background: #E8F0F8;
+      border-bottom: 2px solid #3A5897;
+    }
+    
+    .msg-item { padding: 5px 8px; margin-bottom: 4px; background: white; border-radius: 4px; font-size: 13px; border: 1px solid #C0D2EC; }
+    .system-msg { font-style: normal; color: #666; background: #D0DEF0; border: none; text-align: center; font-size: 11px; }
+    
+    .admin-name {
+      font-weight: bold; display: inline-block;
+      background: linear-gradient(to right, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #8b00ff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-size: 200% auto; animation: rainbow-flow 2s linear infinite;
+      filter: drop-shadow(1px 1px 0px rgba(0,0,0,0.2));
+    }
+
+    @keyframes rainbow-flow { 0% { background-position: 0% center; } 100% { background-position: 200% center; } }
+    .system-msg::before { content: "★"; margin-right: 5px; color: #ff007a; }
+    .system-msg::after { content: "★"; margin-left: 5px; color: #ff007a; }
+
+    #poll-container { background: #F0F4F8; border: 1px dashed #3A5897; padding: 10px; margin: 5px; font-size: 12px; }
+    .poll-option { background: white; margin: 3px 0; border: 1px solid #BDCDE5; padding: 5px; cursor: pointer; position: relative; }
+    .poll-bar { background: rgba(255, 0, 122, 0.2); }
+
+    #form { display: flex; padding: 10px; background: #D0DEF0; border-top: 1px solid #3A5897; }
+    #input { flex-grow: 1; padding: 8px; border: 1px solid #3A5897; outline: none; font-size: 14px; }
+    #send-btn { padding: 0 15px; background: #3A5897; color: white; border: 1px solid #283E6A; margin-left: 5px; cursor: pointer; font-size: 12px; }
+
+    #user-stats { position: absolute; top: 45px; right: 10px; background: #3A5897; color: white; padding: 2px 8px; border-radius: 10px; font-size: 10px; z-index: 1000; }
+
+    /* 버튼 위치 핵심 수정 */
+    #scroll-btn {
+      display: none; 
+      position: absolute; 
+      bottom: 65px; /* 전송창 바로 위 */
+      left: 50%; 
+      transform: translateX(-50%);
+      background: #FF007A; 
+      color: white; 
+      padding: 8px 16px; 
+      border-radius: 20px;
+      font-size: 11px; 
+      border: 1px solid #ffffff; 
+      z-index: 9999;     
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      animation: blink 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes blink {
+      from { opacity: 1; transform: translateX(-50%) scale(1); }
+      to { opacity: 0.8; transform: translateX(-50%) scale(1.05); }
+    }
+
+    #admin-tools { display: none; }
+  </style>
+</head>
+<body>
+
+  <div id="login-screen">
+    <img src="/image/logo.png" alt="BuddyBuddy" class="buddy-logo" onerror="this.style.display='none';">
+    <input id="nickname-input" placeholder="닉네임" required />
+    <input id="admin-code" type="password" placeholder="관리자용" />
+    <button id="send-btn" onclick="joinChat()" style="margin-left:0; width:80%; max-width:250px; height:40px; background:#FF007A;">입장하기</button>
+  </div>
+
+  <div id="chat-screen">
+    <div id="buddy-title-bar">
+      <img src="/image/logo.png" alt="icon" class="mini-logo" onerror="this.style.display='none';">
+      <span>댕쿨러 단톡방</span>
+    </div>
+
+    <div id="user-stats">접속: <span id="count">0</span>명</div>
+
+    <div id="notice-bar">
+      <span id="notice-text">공지: 반가워요! 매너채팅 해요~</span>
+      <button id="notice-edit-btn" onclick="editNotice()" style="display:none; background:white; border:1px solid #999; font-size:10px;">수정</button>
+    </div>
+
+    <div id="poll-container" style="display:none;">
+      <b id="poll-question"></b>
+      <div id="poll-options"></div>
+      <button id="poll-end-btn" onclick="socket.emit('end poll')" style="display:none; margin-top:5px; background:#999; color:white; border:none; padding:2px 5px; font-size:10px;">종료</button>
+    </div>
+
+    <div id="admin-tools" style="background:#f0f0f0; border-bottom:1px solid #ccc;">
+      <button onclick="createPollPrompt()" style="font-size:10px; margin:5px;">투표 만들기</button>
+    </div>
+
+    <button id="scroll-btn" onclick="scrollToBottom()">새 메세지가 왔어요 ↓</button>
+    
+    <ul id="messages"></ul>
+
+    <form id="form" action="">
+      <input id="input" autocomplete="off" placeholder="υ ̳◜ ﻌ ◝ ̳υ ( ˆ ̳◝ ·̫ ◜ ̳ˆ )" />
+      <button id="send-btn">전송</button>
+    </form>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    var socket = io();
+    var myIsAdmin = false;
+    var hasJoined = false;
+
+    function joinChat() {
+      var nick = document.getElementById('nickname-input').value;
+      var code = document.getElementById('admin-code').value;
+      if (nick.trim() === "") { alert("이름없이 태어날 수는 없어요..."); return; }
+
+      myIsAdmin = (code === "dksex");
+      socket.emit('join', { nickname: nick, adminCode: code });
+      
+      hasJoined = true;
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('chat-screen').style.display = 'block';
+      document.getElementById('user-stats').style.display = 'block';
+
+      if (myIsAdmin) {
+        document.getElementById('admin-tools').style.display = 'block';
+        document.getElementById('notice-edit-btn').style.display = 'block';
+      }
+    }
+
+    function scrollToBottom() {
+      var messagesUl = document.getElementById('messages');
+      messagesUl.scrollTop = messagesUl.scrollHeight;
+      document.getElementById('scroll-btn').style.display = 'none';
+    }
+
+    socket.on('update notice', (msg) => {
+      document.getElementById('notice-text').textContent = "공지: " + msg;
+    });
+
+    function editNotice() {
+      const newNotice = prompt("공지사항 수정:");
+      if (newNotice) socket.emit('set notice', newNotice);
+    }
+
+    socket.on('update poll', (poll) => {
+      const container = document.getElementById('poll-container');
+      if (!hasJoined || !poll) {
+        if (container) container.style.display = 'none';
+        if (!poll) localStorage.removeItem('hasVoted');
+        return;
+      }
+      try {
+        container.style.display = 'block';
+        document.getElementById('poll-question').textContent = "📊 " + poll.question;
+        if (myIsAdmin) document.getElementById('poll-end-btn').style.display = 'block';
+        const optionsDiv = document.getElementById('poll-options');
+        optionsDiv.innerHTML = '';
+        const totalVotes = poll.votes.reduce((a, b) => a + b, 0);
+        const hasVoted = localStorage.getItem('hasVoted');
+
+        poll.options.forEach((opt, i) => {
+          const percent = totalVotes === 0 ? 0 : Math.round((poll.votes[i] / totalVotes) * 100);
+          const div = document.createElement('div');
+          div.className = 'poll-option';
+          if (hasVoted) div.style.opacity = '0.7';
+          div.innerHTML = `
+            <div class="poll-bar" style="position:absolute; left:0; top:0; height:100%; width:${percent}%; background:rgba(255, 0, 122, 0.2); transition: width 0.3s;"></div>
+            <div style="position:relative; display:flex; justify-content:space-between; width:100%; pointer-events:none;">
+              <span>${opt}</span><span>${poll.votes[i]}표 (${percent}%)</span>
+            </div>
+          `;
+          div.onclick = (e) => {
+            e.stopPropagation();
+            if (!localStorage.getItem('hasVoted')) {
+              socket.emit('cast vote', i);
+              localStorage.setItem('hasVoted', 'true');
+            } else { alert("낙장불입 모르심?"); }
+          };
+          optionsDiv.appendChild(div);
+        });
+      } catch (err) { console.error(err); }
+    });
+
+    function createPollPrompt() {
+      const question = prompt("투표 주제:");
+      if (!question) return;
+      const optionsStr = prompt("선택지 (쉼표구분):");
+      if (!optionsStr) return;
+      const options = optionsStr.split(',').map(s => s.trim());
+      socket.emit('create poll', { question, options });
+    }
+
+    socket.on('user count', (count) => { document.getElementById('count').textContent = count; });
+
+    socket.on('chat message', (data) => {
+      if (!hasJoined) return;
+      var messagesUl = document.getElementById('messages');
+      const isAtBottom = (messagesUl.scrollHeight - messagesUl.scrollTop <= messagesUl.clientHeight + 50);
+
+      var item = document.createElement('li');
+      item.id = 'msg-' + data.id;
+      item.className = data.isSystem ? 'msg-item system-msg' : 'msg-item';
+      
+      if (!data.isSystem) {
+        var nameHtml = data.isAdmin ? `<span class="admin-name">★${data.name}★</span>` : `<b style="color:#3A5897">${data.name}</b>`;
+        var delBtnHtml = myIsAdmin ? `<span style="color:red; cursor:pointer; font-size:10px;" onclick="deleteMsg('${data.id}')"> [X]</span>` : '';
+        item.innerHTML = `${nameHtml}: ${data.msg}${delBtnHtml}`;
+      } else {
+        item.textContent = data.msg;
+      }
+      messagesUl.appendChild(item);
+
+      if (isAtBottom) {
+        messagesUl.scrollTop = messagesUl.scrollHeight;
+        document.getElementById('scroll-btn').style.display = 'none';
+      } else if (!data.isSystem) {
+        document.getElementById('scroll-btn').style.display = 'block';
+      }
+    });
+
+    function deleteMsg(id) { if(confirm("닥치라할까요?")) socket.emit('delete message', id); }
+    socket.on('delete message', (id) => {
+      var target = document.getElementById('msg-' + id);
+      if (target) target.innerHTML = '<i style="color:#ccc;">쉿...이런 이야기는 "금지"</i>';
+    });
+
+    document.getElementById('form').onsubmit = function(e) {
+      e.preventDefault();
+      var input = document.getElementById('input');
+      if (hasJoined && input.value.trim() !== "") {
+        socket.emit('chat message', input.value);
+        input.value = '';
+      }
+    };
+  </script>
+</body>
+</html>
